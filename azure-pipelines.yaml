@@ -26,18 +26,14 @@ pool:
 # VARIABLES - Reusable values
 # ============================================
 variables:
-  # Resource group name with unique Build ID
   resourceGroupName: "rg-cert-project-$(Build.BuildId)"
   location: "eastus"
-
-  # ⚠️ CRITICAL: This MUST match your service connection name EXACTLY!
   azureSubscription: "app-service-connection"
 
 # ============================================
 # STAGES - Groups of jobs
 # ============================================
 stages:
-  # ---------- STAGE 1: Validate Bicep (Fast check) ----------
   - stage: ValidateBicep
     displayName: "✅ Validate Bicep Template"
     jobs:
@@ -55,7 +51,6 @@ stages:
                 az bicep build --file infrastructure/appService.bicep
                 echo "✅ Bicep validation passed!"
 
-  # ---------- STAGE 2: Deploy Infrastructure ----------
   - stage: DeployInfrastructure
     displayName: "🏗️ Deploy Azure Infrastructure"
     dependsOn: ValidateBicep
@@ -64,7 +59,6 @@ stages:
       - job: DeployBicep
         displayName: "Deploy Bicep template"
         steps:
-          # Step 1: Deploy Bicep to Azure
           - task: AzureCLI@2
             displayName: "Create RG and deploy Bicep"
             inputs:
@@ -72,20 +66,17 @@ stages:
               scriptType: "bash"
               scriptLocation: "inlineScript"
               inlineScript: |
-                # Create resource group
                 echo "📦 Creating resource group: $(resourceGroupName)"
                 az group create \
                   --name $(resourceGroupName) \
                   --location $(location)
 
-                # Deploy Bicep template
                 echo "🚀 Deploying Bicep template..."
                 az deployment group create \
                   --resource-group $(resourceGroupName) \
                   --template-file infrastructure/appService.bicep \
                   --parameters sku='F1'
 
-                # Get the Web App URL from outputs
                 webAppUrl=$(az deployment group show \
                   --resource-group $(resourceGroupName) \
                   --query "properties.outputs.webAppHostName.value" \
@@ -96,7 +87,6 @@ stages:
                 echo "🌐 Web App URL: https://$webAppUrl"
                 echo "=========================================="
 
-  # ---------- STAGE 3: Build and Publish ----------
   - stage: BuildAndPublish
     displayName: "🔨 Build and Publish Artifact"
     dependsOn: DeployInfrastructure
@@ -105,14 +95,12 @@ stages:
       - job: Build
         displayName: "Build .NET application"
         steps:
-          # Step 1: Restore NuGet packages
           - task: DotNetCoreCLI@2
             displayName: "📦 Restore dependencies"
             inputs:
               command: "restore"
               projects: "**/*.csproj"
 
-          # Step 2: Build the application
           - task: DotNetCoreCLI@2
             displayName: "🔨 Build project"
             inputs:
@@ -120,7 +108,6 @@ stages:
               projects: "**/*.csproj"
               arguments: "--configuration Release --no-restore"
 
-          # Step 3: Publish to a folder
           - task: DotNetCoreCLI@2
             displayName: "📤 Publish artifact"
             inputs:
@@ -128,7 +115,6 @@ stages:
               publishWebProjects: true
               arguments: "--configuration Release --output $(Build.ArtifactStagingDirectory)"
 
-          # Step 4: Store as pipeline artifact
           - task: PublishBuildArtifacts@1
             displayName: "💾 Store artifact"
             inputs:
