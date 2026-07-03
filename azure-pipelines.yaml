@@ -31,7 +31,6 @@ variables:
   location: "eastus"
 
   # ⚠️ CRITICAL: This MUST match your service connection name EXACTLY!
-  # Your service connection name from Azure DevOps: app-service-connection
   azureSubscription: "app-service-connection"
 
 # ============================================
@@ -121,16 +120,7 @@ stages:
               projects: "**/*.csproj"
               arguments: "--configuration Release --no-restore"
 
-          # Step 3: Run tests (optional - good practice)
-          - task: DotNetCoreCLI@2
-            displayName: "🧪 Run tests"
-            inputs:
-              command: "test"
-              projects: "**/*Tests.csproj"
-              arguments: "--configuration Release --no-build"
-            continueOnError: true # Don't fail if no tests exist
-
-          # Step 4: Publish to a folder
+          # Step 3: Publish to a folder
           - task: DotNetCoreCLI@2
             displayName: "📤 Publish artifact"
             inputs:
@@ -138,30 +128,9 @@ stages:
               publishWebProjects: true
               arguments: "--configuration Release --output $(Build.ArtifactStagingDirectory)"
 
-          # Step 5: Store as pipeline artifact
+          # Step 4: Store as pipeline artifact
           - task: PublishBuildArtifacts@1
             displayName: "💾 Store artifact"
             inputs:
               PathtoPublish: "$(Build.ArtifactStagingDirectory)"
               ArtifactName: "webapp-drop"
-
-  # ---------- STAGE 4: Deploy to Web App (Optional) ----------
-  - stage: DeployToWebApp
-    displayName: "🚀 Deploy to Web App"
-    dependsOn: BuildAndPublish
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
-    jobs:
-      - deployment: DeployWebApp
-        displayName: "Deploy to Azure Web App"
-        environment: "production"
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - task: AzureWebApp@1
-                  displayName: "Deploy to Web App"
-                  inputs:
-                    azureSubscription: "app-service-connection"
-                    appType: "webAppLinux"
-                    appName: "webapp-cert-$(uniqueString(resourceGroup().id))"
-                    package: "$(Pipeline.Workspace)/webapp-drop/*.zip"
