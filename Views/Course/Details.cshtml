@@ -1,0 +1,105 @@
+@model CloudLearningApplication.Models.Course
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">Courses</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-8">
+            <h1>@Model.Title</h1>
+            <p class="text-muted">
+                <i class="fas fa-user"></i> Instructor: @Model.Instructor
+                <span class="ms-3"><i class="fas fa-clock"></i> @Model.DurationHours hours</span>
+                <span class="ms-3"><i class="fas fa-tag"></i> @Model.Category</span>
+            </p>
+            <div class="mb-3">
+                <span class="badge bg-@(Model.Level == "Beginner" ? "success" :
+                                                                           Model.Level == "Intermediate" ? "warning" : "danger")">
+                    @Model.Level
+                </span>
+                @if (Model.IsPublished)
+                {
+                    <span class="badge bg-success ms-2">Published</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary ms-2">Draft</span>
+                }
+            </div>
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>Description</h5>
+                    <p>@Model.Description</p>
+                    <p><strong>Start Date:</strong> @Model.StartDate.ToString("MMMM dd, yyyy")</p>
+                    <p><strong>Price:</strong> <span class="h5 text-primary">@Model.Price.ToString("C")</span></p>
+                </div>
+            </div>
+
+            @if (Model.Lessons.Any())
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Course Curriculum</h5>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var lesson in Model.Lessons.OrderBy(l => l.OrderNumber))
+                        {
+                            <li class="list-group-item">
+                                <div class="d-flex justify-content-between">
+                                    <span>
+                                        <i class="fas fa-play-circle text-primary"></i>
+                                        @lesson.Title
+                                    </span>
+                                    <span class="text-muted">Lesson @lesson.OrderNumber</span>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Enrollment</h5>
+                    @if (ViewBag.IsEnrolled)
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> You are enrolled in this course!
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="Enroll" asp-route-courseId="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-user-plus"></i> Enroll Now
+                            </button>
+                        </form>
+                    }
+                    <hr />
+                    <div class="d-grid gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                            <i class="fas fa-edit"></i> Edit Course
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">
+                            <i class="fas fa-trash"></i> Delete Course
+                        </a>
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

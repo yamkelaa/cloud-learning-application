@@ -1,0 +1,111 @@
+@model List<CloudLearningApplication.Models.Course>
+
+@{
+    ViewData["Title"] = "Courses";
+}
+
+<div class="container">
+    <div class="row mb-4">
+        <div class="col">
+            <h1>Available Courses</h1>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create New Course
+            </a>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <form asp-action="Index" method="get" class="d-flex">
+                <input type="text" name="searchTerm" class="form-control me-2" placeholder="Search courses..."
+                       value="@ViewBag.SearchTerm" />
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </form>
+        </div>
+        <div class="col-md-4">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">
+                    @(string.IsNullOrEmpty(ViewBag.SelectedCategory) ? "All Categories" : ViewBag.SelectedCategory)
+                </button>
+                <ul class="dropdown-menu w-100">
+                    <li><a class="dropdown-item" asp-action="Index">All Categories</a></li>
+                    @foreach (var category in ViewBag.Categories)
+                    {
+                        <li><a class="dropdown-item" asp-action="Index" asp-route-category="@category">@category</a></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">
+            <h5>No courses available</h5>
+            <p>Be the first to <a asp-action="Create">create a course</a>!</p>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var course in Model)
+            {
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h5 class="card-title">@course.Title</h5>
+                                <span
+                                    class="badge bg-@(course.Level == "Beginner" ? "success" :
+                                                                                                                         course.Level == "Intermediate" ? "warning" : "danger")">
+                                    @course.Level
+                                </span>
+                            </div>
+                            <p class="card-text text-muted">
+                                <small>
+                                    <i class="fas fa-user"></i> @course.Instructor<br />
+                                    <i class="fas fa-clock"></i> @course.DurationHours hours<br />
+                                    <i class="fas fa-tag"></i> @course.Category
+                                </small>
+                            </p>
+                            <p class="card-text">@(course.Description.Length > 100 ? course.Description[..100] + "..." :
+                                                                                        course.Description)</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="text-primary">@course.Price.ToString("C")</h5>
+                                    <a asp-action="Details" asp-route-id="@course.Id" class="btn btn-outline-primary btn-sm">
+                                        View Details
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <small class="text-muted">
+                                    <i class="far fa-calendar-alt"></i> Starts: @course.StartDate.ToString("MMM dd, yyyy")
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
